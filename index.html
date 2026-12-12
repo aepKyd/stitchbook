@@ -1099,6 +1099,22 @@ function buildPrintList(){
     <p style="margin-top:8pt">Итого: ${colorTxt(t.colors)}, ${skeinTxt(t.skeins)}</p>`;
 }
 $("#buyPdf").onclick=()=>{ buildPrintList(); window.print(); };
+$("#buyShare").onclick=async()=>{
+  const text=Shopping.toText({name:S.name,w:S.w,h:S.h,count:S.count,strands:S.strands,hasLines:S.lines.length>0},buyList());
+  if(navigator.share){
+    try{ await navigator.share({title:"Нитки DMC — "+S.name,text}); return; }
+    catch(e){ if(e&&e.name==="AbortError") return; }   // меню закрыли — ничего не делаем
+  }
+  try{ await navigator.clipboard.writeText(text); toast("Список скопирован"); }
+  catch(e){ toast("Не удалось скопировать список"); }
+};
+$("#buyCsv").onclick=()=>{
+  const blob=new Blob([Shopping.toCSV(buyList())],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=(S.name||"схема").replace(/\s+/g,"_")+".нитки.csv";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Список скачан");
+};
 
 function renderThreads(){
   $("#sizeLine").textContent=Shopping.sizeLine(S.w,S.h,S.count);
