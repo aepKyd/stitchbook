@@ -150,6 +150,46 @@ input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--rule-
   .sheetBackdrop{display:block;position:fixed;inset:0;z-index:19;background:rgba(24,28,31,.34)}
   #closeThreads{display:inline-block;font-size:15px;line-height:1;padding:5px 9px}
 }
+/* ---------- купить нитки ---------- */
+.buy{position:fixed;inset:0;z-index:40;background:var(--card);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.buy header{padding:12px 14px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:8px}
+.buy h2{font-family:var(--display);font-size:15px;margin:0;display:flex;align-items:center;gap:8px}
+.buy h2 .grow{flex:1}
+.buy .bmeta{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.buy .strands{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;align-items:center}
+.buy .strands .seg{display:inline-flex;gap:4px;align-items:center}
+.buy .strands .btn{padding:4px 10px;min-width:34px}
+.blist{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.brow{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;border-bottom:1px solid var(--rule);cursor:pointer;-webkit-user-select:none;user-select:none}
+.brow .box{width:22px;height:22px;border:1.5px solid var(--rule-strong);border-radius:6px;flex:none;display:grid;place-items:center;font-size:14px;line-height:1}
+.brow .sw{width:22px;height:22px}
+.brow .meta{flex:1;min-width:0}
+.brow .code{font-family:var(--mono);font-size:14px;font-weight:600}
+.brow .code small{font-family:var(--body);font-weight:400;color:var(--muted)}
+.brow .name{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .qty{font-family:var(--mono);font-size:13.5px;font-weight:600;white-space:nowrap}
+.brow.bought{opacity:.45}
+.brow.bought .box{background:var(--ink);border-color:var(--ink);color:#fff}
+.buy footer{border-top:1px solid var(--rule);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.buy .btotal{font-family:var(--mono);font-size:12.5px}
+#printList{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff}
+  .app,.buy,.toast,.busy,.updbar,.sheetBackdrop{display:none!important}
+  #printList{display:block;font-family:var(--body);color:#000;font-size:11pt}
+  #printList h1{font-size:15pt;margin:0 0 4pt}
+  #printList p{margin:0 0 2pt;font-family:var(--mono);font-size:9pt}
+  #printList table{border-collapse:collapse;width:100%;margin-top:10pt}
+  #printList td{border-bottom:1px solid #bbb;padding:5pt 6pt 5pt 0;vertical-align:middle}
+  #printList .box{width:12pt;height:12pt;border:1px solid #000;border-radius:2pt}
+  #printList .sw{width:14pt;height:14pt;border:1px solid #888;border-radius:2pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printList .code{font-family:var(--mono);font-weight:600;white-space:nowrap}
+  #printList .qty{text-align:right;white-space:nowrap}
+  #printList .fit{width:1%}
+  #printList tr{break-inside:avoid}
+}
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 label.btn{display:inline-block}
@@ -270,6 +310,7 @@ label.btn{display:inline-block}
       <div class="tlist" id="tlist"></div>
       <div class="foot">
         <button class="btn" id="save">Сохранить</button>
+        <button class="btn" id="openBuy">Купить</button>
         <button class="btn" id="export">Файл схемы</button>
         <button class="btn ghost" id="clearSel">Снять выбор</button>
         <button class="btn ghost" id="wake" title="Держать экран включённым во время вышивания">☀ Экран гаснет</button>
@@ -277,6 +318,27 @@ label.btn{display:inline-block}
     </aside>
   </section>
 </div>
+<section class="buy hidden" id="buy" aria-label="Купить нитки">
+  <header>
+    <h2><span class="grow">Купить нитки</span>
+      <button class="btn ghost" id="closeBuy" title="Закрыть" aria-label="Закрыть список покупки">✕</button></h2>
+    <div class="bmeta" id="buyMeta"></div>
+    <div class="strands">
+      <span class="seg" id="strandsX">Крестики: <button class="btn" data-x="1">1</button><button class="btn" data-x="2">2</button><button class="btn" data-x="3">3</button> сложения</span>
+      <span class="seg" id="strandsBs">Бэкстич: <button class="btn" data-bs="1">1</button><button class="btn" data-bs="2">2</button><button class="btn" data-bs="3">3</button></span>
+    </div>
+  </header>
+  <div class="blist" id="buyList"></div>
+  <footer>
+    <div class="btotal" id="buyTotal"></div>
+    <div class="row">
+      <button class="btn" id="buyShare">Поделиться</button>
+      <button class="btn" id="buyCsv">CSV</button>
+      <button class="btn" id="buyPdf">PDF</button>
+    </div>
+  </footer>
+</section>
+<div id="printList"></div>
 <div class="toast" id="toast"></div>
 <div class="busy hidden" id="busy">считаю палитру…</div>
 <div class="updbar hidden" id="updbar"><span class="t">Вышла новая версия</span><button class="btn" id="updBtn">Обновить</button></div>
@@ -982,6 +1044,62 @@ function setThread(ci,val){
   for(let j=0;j<S.grid.length;j++) if(S.grid[j]===ci) S.done[j]=val;
   S.lines.forEach((l,li)=>{if(l.c===ci) S.lineDone[li]=val});
 }
+/* --- купить нитки --- */
+function buyList(){
+  return Shopping.buildList({w:S.w, colors:S.colors, grid:S.grid, lines:S.lines, count:S.count, strands:S.strands, bought:S.buy});
+}
+const skeinTxt=n=>`${n} ${Shopping.plural(n)}`;
+const colorTxt=n=>`${n} ${Shopping.plural(n,["цвет","цвета","цветов"])}`;
+function renderBuy(){
+  const list=buyList();
+  $("#buyMeta").textContent=S.name+" · "+Shopping.sizeLine(S.w,S.h,S.count);
+  $("#strandsBs").classList.toggle("hidden",!S.lines.length);
+  document.querySelectorAll("#strandsX [data-x]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.x===S.strands.x)));
+  document.querySelectorAll("#strandsBs [data-bs]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.bs===S.strands.bs)));
+  document.querySelectorAll(".strands [data-x], .strands [data-bs]").forEach(b=>b.classList.toggle("on",b.getAttribute("aria-pressed")==="true"));
+  $("#buyList").innerHTML=list.rows.map(r=>`
+    <div class="brow${r.bought?" bought":""}" data-code="${esc(r.code)}" role="checkbox" aria-checked="${r.bought}" tabindex="0">
+      <span class="box">${r.bought?"✓":""}</span>
+      <span class="sw" style="background:${hex(r)}"></span>
+      <span class="meta"><span class="code">DMC ${esc(r.code)}${r.onlyBs?" <small>бэкстич</small>":""}</span>
+        <span class="name" style="display:block">${esc(r.name)}</span></span>
+      <span class="qty">${skeinTxt(r.skeins)}</span>
+    </div>`).join("");
+  const t=list.total;
+  $("#buyTotal").textContent=`${colorTxt(t.colors)} · ${skeinTxt(t.skeins)} · куплено ${t.bought} из ${t.colors}`;
+}
+function openBuy(){ renderBuy(); $("#buy").classList.remove("hidden"); }
+function closeBuy(){ $("#buy").classList.add("hidden"); }
+$("#openBuy").onclick=openBuy;
+$("#closeBuy").onclick=closeBuy;
+function toggleBought(code){
+  if(S.buy.has(code)) S.buy.delete(code); else S.buy.add(code);
+  renderBuy(); queueSave();
+}
+$("#buyList").addEventListener("click",e=>{const r=e.target.closest(".brow"); if(r) toggleBought(r.dataset.code)});
+$("#buyList").addEventListener("keydown",e=>{
+  const r=e.target.closest(".brow"); if(!r||(e.key!==" "&&e.key!=="Enter")) return;
+  e.preventDefault(); const code=r.dataset.code; toggleBought(code);
+  const again=[...document.querySelectorAll("#buyList .brow")].find(x=>x.dataset.code===code); if(again) again.focus();
+});
+document.querySelector("#buy .strands").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.x) S.strands={...S.strands,x:+b.dataset.x};
+  if(b.dataset.bs) S.strands={...S.strands,bs:+b.dataset.bs};
+  renderBuy(); queueSave();
+});
+/* PDF: блок печати собирается заново под текущие сложения, остальное скрыто @media print */
+function buildPrintList(){
+  const list=buyList(), t=list.total;
+  const strands=`крестики в ${S.strands.x} ${Shopping.plural(S.strands.x,["сложение","сложения","сложений"])}`+(S.lines.length?`, бэкстич в ${S.strands.bs}`:"");
+  $("#printList").innerHTML=`<h1>Нитки DMC — ${esc(S.name)}</h1>
+    <p>${esc(Shopping.sizeLine(S.w,S.h,S.count))}</p><p>${strands}</p>
+    <table>${list.rows.map(r=>`<tr><td class="fit"><div class="box"></div></td><td class="fit"><div class="sw" style="background:${hex(r)}"></div></td>
+      <td class="code fit">DMC ${esc(r.code)}</td><td>${esc(r.name)}${r.onlyBs?" (бэкстич)":""}</td><td class="qty">${skeinTxt(r.skeins)}</td></tr>`).join("")}</table>
+    <p style="margin-top:8pt">Итого: ${colorTxt(t.colors)}, ${skeinTxt(t.skeins)}</p>`;
+}
+$("#buyPdf").onclick=()=>{ buildPrintList(); window.print(); };
+
 function renderThreads(){
   $("#sizeLine").textContent=Shopping.sizeLine(S.w,S.h,S.count);
   const list=$("#tlist"); list.innerHTML="";
