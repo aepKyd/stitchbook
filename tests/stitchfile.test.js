@@ -136,3 +136,23 @@ test("bs сохраняется", () => {
   assert.equal(p.colors[1].bs, true);
   assert.equal(p.colors[0].bs, false);
 });
+
+test("покупка: отметки и сложения принимаются", () => {
+  const p = parseStitchFile(txt(sample2({ buy: ["310"], strands: { x: 3, bs: 2 } })));
+  assert.deepEqual(p.buy, ["310"]);
+  assert.deepEqual(p.strands, { x: 3, bs: 2 });
+});
+
+test("покупка: чужие коды отбрасываются, плохие поля — умолчания без ошибки", () => {
+  assert.deepEqual(parseStitchFile(txt(sample2({ buy: ["310", "999"] }))).buy, ["310"]);
+  assert.deepEqual(parseStitchFile(txt(sample2({ buy: "310" }))).buy, []);
+  assert.deepEqual(parseStitchFile(txt(sample2({ strands: { x: "2" } }))).strands, { x: 2, bs: 1 });
+});
+
+test("покупка: v2 и v1 без полей — пусто и умолчания", () => {
+  for (const s of [sample2(), sample()]) {
+    const p = parseStitchFile(txt(s));
+    assert.deepEqual(p.buy, []);
+    assert.deepEqual(p.strands, { x: 2, bs: 1 });
+  }
+});
