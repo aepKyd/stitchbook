@@ -1,10 +1,11 @@
 /* Крестик — service worker.
    Стратегия: приложение целиком лежит в кэше и открывается без сети.
    Обновление: новая версия ставится рядом и включается по кнопке «Обновить». */
-const VERSION = "stitchbook-v4";
+const VERSION = "stitchbook-v5";
 const ASSETS = [
   "./",
   "index.html",
+  "shopping.js",
   "stitchfile.js",
   "gestures.js",
   "backstitch.js",

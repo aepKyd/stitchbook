@@ -4,6 +4,8 @@
 (function (root) {
   "use strict";
   const BAD = "файл повреждён";
+  // поля покупки нормализует shopping.js: в браузере он подключён раньше, в Node — require
+  const Shopping = root.Shopping || require("./shopping.js");
   const MAX_CELLS = 1e6;
   const MAX_SEGS = 200000;
 
@@ -81,6 +83,7 @@
     const count = isInt(p.count, 1, 100) ? p.count : 14;
 
     return { v: 2, id, name, w: p.w, h: p.h, count, colors, grid: p.grid, done: p.done, lines, lineDone,
+             buy: Shopping.normBuy(p.buy, colors), strands: Shopping.normStrands(p.strands),
              at: Number.isFinite(p.at) ? p.at : Date.now() };
   }
 

@@ -120,6 +120,7 @@ input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--rule-
 }
 .threads h2{font-family:var(--display);font-size:13px;margin:0;padding:12px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px}
 .threads h2 .grow{flex:1}
+.sizeLine{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--rule)}
 .tlist{overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
 .th{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--rule);cursor:pointer}
 .th:hover{background:#f7f8f4}
@@ -265,6 +266,7 @@ label.btn{display:inline-block}
         <button class="btn ghost" id="fade" style="font-size:12px">Гасить: сделанное</button>
         <button class="btn ghost" id="closeThreads" title="Закрыть нитки" aria-label="Закрыть нитки">✕</button>
       </h2>
+      <div class="sizeLine" id="sizeLine"></div>
       <div class="tlist" id="tlist"></div>
       <div class="foot">
         <button class="btn" id="save">Сохранить</button>
@@ -279,6 +281,7 @@ label.btn{display:inline-block}
 <div class="busy hidden" id="busy">считаю палитру…</div>
 <div class="updbar hidden" id="updbar"><span class="t">Вышла новая версия</span><button class="btn" id="updBtn">Обновить</button></div>
 
+<script src="shopping.js"></script>
 <script src="stitchfile.js"></script>
 <script src="gestures.js"></script>
 <script src="backstitch.js"></script>
@@ -454,7 +457,8 @@ const S={
   grid:null,colors:[],done:null,
   lines:[], lineDone:new Uint8Array(0),   // бэкстич: [{c, segs:[[n1,n2],…]}], узел n = y*(w+1)+x
   view:{s:14,ox:0,oy:0}, sel:-1, fade:"done",
-  undo:[], img:null, crop:null
+  undo:[], img:null, crop:null,
+  buy:new Set(), strands:{x:2,bs:1}   // покупка: коды DMC с галочкой «куплено», сложения
 };
 const $=s=>document.querySelector(s);
 // имена и коды могут прийти из импортированного файла — в innerHTML только экранированными
@@ -665,7 +669,7 @@ function build(){
   Object.assign(S,{
     id:"p"+Date.now().toString(36), name:"Схема "+new Date().toLocaleDateString("ru",{day:"2-digit",month:"2-digit"}),
     w,h,count:+$("#ct").value, grid, colors, done:new Uint8Array(w*h), sel:-1, undo:[],
-    lines, lineDone:new Uint8Array(lines.length)
+    lines, lineDone:new Uint8Array(lines.length), buy:new Set(), strands:Shopping.normStrands()
   });
   $("#busy").classList.add("hidden");
   openWork(); fitView(); saveProject(); refreshProjects();
@@ -979,6 +983,7 @@ function setThread(ci,val){
   S.lines.forEach((l,li)=>{if(l.c===ci) S.lineDone[li]=val});
 }
 function renderThreads(){
+  $("#sizeLine").textContent=Shopping.sizeLine(S.w,S.h,S.count);
   const list=$("#tlist"); list.innerHTML="";
   const tot=S.colors.map((c,i)=>totalOf(i));
   const idx=S.colors.map((c,i)=>i).filter(i=>tot[i]>0).sort((a,b)=>tot[b]-tot[a]);
@@ -1044,13 +1049,14 @@ function pack(){
     colors:S.colors.map(c=>({code:c.code,name:c.name,r:c.r,g:c.g,b:c.b,sym:c.sym,count:c.count,skip:!!c.skip,bs:!!c.bs})),
     grid:rle(S.grid), done:rle(S.done),
     lines:S.lines.map(l=>({c:l.c, s:l.segs.flat()})), lineDone:S.lines.length?rle(S.lineDone):[],
+    buy:[...S.buy], strands:S.strands,
     at:Date.now()};
 }
 async function saveProject(){
   if(!S.id) return;
   await store.set("stitch:"+S.id,pack());
   const list=(await store.get("stitch:index"))||[];
-  const meta={id:S.id,name:S.name,w:S.w,h:S.h,at:Date.now()};
+  const meta={id:S.id,name:S.name,w:S.w,h:S.h,count:S.count,at:Date.now()};
   const k=list.findIndex(p=>p.id===S.id);
   if(k>=0) list[k]=meta; else list.unshift(meta);
   await store.set("stitch:index",list.slice(0,30));
@@ -1065,6 +1071,15 @@ function unpack(p){
   // v1 (старые сохранения) — без бэкстича
   S.lines=(p.lines||[]).map(l=>{ const segs=[]; for(let i=0;i<l.s.length;i+=2) segs.push([l.s[i],l.s[i+1]]); return {c:l.c, segs}; });
   S.lineDone=p.lineDone&&p.lineDone.length ? unrle(p.lineDone,Uint8Array) : new Uint8Array(S.lines.length);
+  // всегда перезаписываем: иначе отметки перетекут из предыдущей схемы; из хранилища поля приходят без проверки
+  S.buy=new Set(Shopping.normBuy(p.buy,p.colors));
+  S.strands=Shopping.normStrands(p.strands);
+}
+/* запись списка из прежней версии — без канвы: дописываем, дату не трогаем */
+async function addCountToIndex(id,count){
+  const list=(await store.get("stitch:index"))||[];
+  const e=list.find(x=>x.id===id); if(!e||e.count) return;
+  e.count=count; await store.set("stitch:index",list);
 }
 async function refreshProjects(){
   const list=(await store.get("stitch:index"))||[];
@@ -1073,7 +1088,8 @@ async function refreshProjects(){
   box.innerHTML=`<h2 style="font-family:var(--display);font-size:13px;margin:0 0 8px">Мои схемы</h2>`;
   for(const p of list){
     const el=document.createElement("div"); el.className="proj";
-    el.innerHTML=`<div class="t"><b>${esc(p.name)}</b><small>${p.w}×${p.h} · ${new Date(p.at).toLocaleDateString("ru")}</small></div>
+    const cm=p.count?(s=>` · ${Shopping.fmtCm(s.w)}×${Shopping.fmtCm(s.h)} см`)(Shopping.sizeCm(p.w,p.h,p.count)):"";
+    el.innerHTML=`<div class="t"><b>${esc(p.name)}</b><small>${p.w}×${p.h}${cm} · ${new Date(p.at).toLocaleDateString("ru")}</small></div>
       <button class="btn" data-open="${p.id}">Открыть</button>
       <button class="btn ghost" data-del="${p.id}">Удалить</button>`;
     el.onclick=async ev=>{
@@ -1081,6 +1097,7 @@ async function refreshProjects(){
         const d=await store.get("stitch:"+ev.target.dataset.open);
         if(!d) return toast("Схема не найдена");
         unpack(d); openWork(); fitView();
+        if(!p.count) addCountToIndex(p.id,S.count);
       }
       if(ev.target.dataset.del){
         await store.del("stitch:"+ev.target.dataset.del);
