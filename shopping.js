@@ -99,7 +99,12 @@
     return out.join("\n");
   }
 
-  const csvField = v => /[;"\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  // имя из импортированного файла может начинаться с «=» — Excel исполнил бы его как формулу
+  function csvField(v) {
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
   function toCSV(list) {
     const rows = [["Код", "Название", "Крестики", "Стежки бэкстича", "Мотки", "Куплено"]];
     for (const r of list.rows)

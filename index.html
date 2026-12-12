@@ -174,11 +174,12 @@ input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--rule-
 .buy footer{border-top:1px solid var(--rule);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 .buy .btotal{font-family:var(--mono);font-size:12.5px}
 #printList{display:none}
+/* печать списка — только по кнопке «PDF» (класс на body); Cmd/Ctrl+P в остальное время печатает экран как раньше */
 @media print{
   @page{margin:14mm}
-  body{background:#fff}
-  .app,.buy,.toast,.busy,.updbar,.sheetBackdrop{display:none!important}
-  #printList{display:block;font-family:var(--body);color:#000;font-size:11pt}
+  body.printing-list{background:#fff}
+  body.printing-list .app,body.printing-list .buy,body.printing-list .toast,body.printing-list .busy,body.printing-list .updbar,body.printing-list .sheetBackdrop{display:none!important}
+  body.printing-list #printList{display:block;font-family:var(--body);color:#000;font-size:11pt}
   #printList h1{font-size:15pt;margin:0 0 4pt}
   #printList p{margin:0 0 2pt;font-family:var(--mono);font-size:9pt}
   #printList table{border-collapse:collapse;width:100%;margin-top:10pt}
@@ -1098,7 +1099,8 @@ function buildPrintList(){
       <td class="code fit">DMC ${esc(r.code)}</td><td>${esc(r.name)}${r.onlyBs?" (бэкстич)":""}</td><td class="qty">${skeinTxt(r.skeins)}</td></tr>`).join("")}</table>
     <p style="margin-top:8pt">Итого: ${colorTxt(t.colors)}, ${skeinTxt(t.skeins)}</p>`;
 }
-$("#buyPdf").onclick=()=>{ buildPrintList(); window.print(); };
+$("#buyPdf").onclick=()=>{ buildPrintList(); document.body.classList.add("printing-list"); window.print(); };
+addEventListener("afterprint",()=>document.body.classList.remove("printing-list"));
 $("#buyShare").onclick=async()=>{
   const text=Shopping.toText({name:S.name,w:S.w,h:S.h,count:S.count,strands:S.strands,hasLines:S.lines.length>0},buyList());
   if(navigator.share){

@@ -152,3 +152,10 @@ test("текст: заголовок, размер, строки, сложени
   const t2 = Sh.toText({ ...meta, hasLines: false }, list).split("\n");
   assert.equal(t2[2], "крестики в 2 сложения");
 });
+
+test("CSV: значение, похожее на формулу, не исполняется в Excel", () => {
+  const row = (name) => ({ code: "310", name, crosses: 1, bsStraight: 0, bsDiag: 0, skeins: 1, bought: false, onlyBs: false });
+  const list = { rows: ["=HYPERLINK(\"x\")", "+1", "-2", "@a", "ok"].map(row), total: { colors: 5, skeins: 5, bought: 0 } };
+  const lines = Sh.toCSV(list).slice(1).split("\r\n").slice(1).map(l => l.split(";")[1]);
+  assert.deepEqual(lines, ['"\'=HYPERLINK(""x"")"', "'+1", "'-2", "'@a", "ok"]);
+});
